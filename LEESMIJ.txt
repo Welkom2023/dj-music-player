@@ -1,0 +1,17 @@
+DJ Music Player – PWA pakket
+
+Bestanden:
+- index.html: de muziekspeler
+- manifest.webmanifest: installatiegegevens
+- sw.js: cache voor offline openen
+- icon.svg: app-icoon
+
+BELANGRIJK:
+Een PWA moet via een HTTPS-webadres worden geopend om op Chromebook en Android te installeren en de service worker te gebruiken.
+Een los HTML-bestand opent wel als webpagina, maar kan niet volledig als PWA worden geïnstalleerd.
+Upload alle vier bestanden naar dezelfde map op een HTTPS-hostingdienst.
+Open daarna het HTTPS-adres in Chrome:
+- Android: menu ⋮ > App installeren of Toevoegen aan startscherm.
+- Chromebook: installatie-icoon in de adresbalk of menu > Installeren.
+
+Muziekbestanden worden lokaal opgeslagen in de browser van elk apparaat. Voeg je muziek op beide apparaten apart toe. De app zoekt offline in die opgeslagen bibliotheek; hij kan niet online muziekcatalogi doorzoeken zonder internet.
