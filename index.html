@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11131b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>DJ Music Player</title>
+<style>
+:root{color-scheme:dark;--bg:#101119;--panel:#1b1e2a;--panel2:#252938;--muted:#a8adbf;--accent:#8b5cf6;--green:#43d9a3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f7fb;font:15px system-ui,Arial,sans-serif}
+header{padding:18px 20px;background:#151722;border-bottom:1px solid #2c3040;display:flex;gap:12px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+.brand{font-size:20px;font-weight:800;letter-spacing:1px}.brand span{color:var(--accent)}.offline{font-size:12px;color:var(--green);border:1px solid #276b58;padding:5px 9px;border-radius:20px}
+main{max-width:980px;margin:auto;padding:20px 16px 150px}.intro h1{margin:4px 0;font-size:26px}.muted{color:var(--muted)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+button,.filebtn,select,input{font:inherit}button,.filebtn{border:0;border-radius:12px;padding:11px 15px;background:var(--accent);color:white;font-weight:650;cursor:pointer}
+button.secondary,.filebtn.secondary{background:var(--panel2)}button:disabled{opacity:.4;cursor:not-allowed}
+input[type=search],input[type=text],select{background:var(--panel);border:1px solid #363b4e;color:white;border-radius:12px;padding:12px;min-width:0}
+#search{width:100%;font-size:16px}.tabs{display:flex;gap:8px;overflow:auto;margin:18px 0}.tab{white-space:nowrap;background:var(--panel2)}.tab.active{background:var(--accent)}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:18px 0 10px}.sectionhead h2{font-size:19px;margin:0}
+.track{display:flex;align-items:center;gap:12px;background:var(--panel);padding:11px;border-radius:13px;margin:7px 0}
+.cover{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,#673ab7,#1e88e5);display:grid;place-items:center;font-size:21px;flex-shrink:0}
+.trackinfo{flex:1;min-width:0}.tracktitle{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tracksub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iconbtn{background:transparent;padding:8px;color:#ddd;font-size:18px}.iconbtn:hover{background:#303548}.empty{padding:28px 15px;text-align:center;border:1px dashed #44495b;border-radius:14px;color:var(--muted)}
+.player{position:fixed;bottom:0;left:0;right:0;background:#191c28;border-top:1px solid #34394a;padding:12px max(16px,calc((100vw - 940px)/2));z-index:10}
+.now{display:flex;align-items:center;gap:10px}.nowtext{flex:1;min-width:0}.nowtitle{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.controls{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0}.controls button{border-radius:50%;width:42px;height:42px;padding:0;background:var(--panel2);font-size:18px}.controls .play{background:var(--accent);width:48px;height:48px}
+audio{width:100%;height:34px}.small{font-size:12px}.notice{background:#202b2a;color:#b8f5dc;padding:10px 12px;border-radius:10px;font-size:13px;margin-top:12px}
+#fileInput{display:none}.hidden{display:none!important}
+@media(min-width:700px){.librarygrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.track{margin:0 0 8px}}
+</style>
+</head>
+<body>
+<header><div class="brand">DJ <span>MUSIC</span></div><div class="offline">● OFFLINE PLAYER</div></header>
+<main>
+ <div class="intro"><h1>Jouw muziek, altijd bij je.</h1><div class="muted">Importeer muziekbestanden één keer en zoek of speel ze daarna af zonder internet.</div></div>
+ <div class="toolbar">
+  <label class="filebtn" for="fileInput">＋ Muziek toevoegen</label>
+  <input id="fileInput" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple>
+  <button class="secondary" id="clearSearch">Zoekveld wissen</button>
+ </div>
+ <input id="search" type="search" placeholder="Zoek offline op titel of bestandsnaam…">
+ <div class="tabs">
+  <button class="tab active" data-tab="all">Alle nummers</button>
+  <button class="tab" data-tab="favorites">Favorieten ♥</button>
+  <button class="tab" data-tab="playlists">Afspeellijsten</button>
+ </div>
+ <div id="library">
+  <div class="sectionhead"><h2 id="listTitle">Alle nummers</h2><span class="muted small" id="count">0 nummers</span></div>
+  <div id="tracks"></div>
+ </div>
+ <div id="playlistView" class="hidden">
+  <div class="sectionhead"><h2>Mijn afspeellijsten</h2></div>
+  <div class="toolbar"><input id="playlistName" type="text" placeholder="Naam nieuwe afspeellijst"><button id="createPlaylist">＋ Aanmaken</button></div>
+  <div id="playlists"></div>
+  <div id="playlistTracks"></div>
+ </div>
+ <div class="notice">Tip: voeg hier je eigen MP3- of andere audiobestanden toe. De bestanden worden lokaal in deze browser opgeslagen. Gebruik alleen muziek die je zelf bezit of mag downloaden.</div>
+</main>
+<div class="player">
+ <div class="now"><div class="cover">♫</div><div class="nowtext"><div class="nowtitle" id="nowTitle">Nog niets afgespeeld</div><div class="tracksub" id="nowSub">Voeg muziek toe om te beginnen</div></div><button class="iconbtn" id="favNow" title="Favoriet">♡</button></div>
+ <div class="controls"><button id="shuffle" title="Willekeurig">🔀</button><button id="prev" title="Vorige">⏮</button><button class="play" id="play" title="Afspelen">▶</button><button id="next" title="Volgende">⏭</button><button id="repeat" title="Herhalen">🔁</button></div>
+ <audio id="audio" controls preload="metadata"></audio>
+</div>
+<script>
+(()=> {
+'use strict';
+const DB_NAME='djMusicPlayerDB', STORE='tracks', META='meta';
+let db, tracks=[], favorites=new Set(), playlists={}, activeTab='all', currentId=null, queue=[], queueIndex=-1, shuffle=false, repeatMode=0, currentPlaylist=null, objectUrl=null;
+const $=id=>document.getElementById(id);
+const audio=$('audio');
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(STORE))d.createObjectStore(STORE,{keyPath:'id'});if(!d.objectStoreNames.contains(META))d.createObjectStore(META)};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+function tx(store,mode='readonly'){return db.transaction(store,mode).objectStore(store)}
+function getAll(){return new Promise((resolve,reject)=>{const r=tx(STORE).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function getMeta(key){return new Promise(resolve=>{const r=tx(META).get(key);r.onsuccess=()=>resolve(r.result)})}
+function setMeta(key,value){return new Promise((resolve,reject)=>{const r=tx(META,'readwrite').put(value,key);r.onsuccess=resolve;r.onerror=()=>reject(r.error)})}
+function saveTrack(t){return new Promise((resolve,reject)=>{const r=tx(STORE,'readwrite').put(t);r.onsuccess=resolve;r.onerror=()=>reject(r.error)})}
+function deleteTrack(id){return new Promise(resolve=>{const r=tx(STORE,'readwrite').delete(id);r.onsuccess=resolve})}
+function niceName(name){return name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').trim()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function refresh(){tracks=await getAll();render()}
+async function importFiles(files){let added=0;for(const f of files){if(!f.type.startsWith('audio/')&&!/\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i.test(f.name))continue;const id=crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random();await saveTrack({id,name:f.name,title:niceName(f.name),artist:'Lokale muziek',type:f.type||'audio/mpeg',blob:f,added:Date.now()});added++}await refresh();alert(added+' nummer(s) toegevoegd. Ze zijn nu offline beschikbaar in deze browser.')}
+function visibleTracks(){let arr=tracks.slice();if(activeTab==='favorites')arr=arr.filter(t=>favorites.has(t.id));if(activeTab==='playlists')arr=[];const q=$('search').value.toLowerCase().trim();if(q)arr=arr.filter(t=>(t.title+' '+t.name+' '+t.artist).toLowerCase().includes(q));return arr}
+function render(){const arr=visibleTracks();$('count').textContent=arr.length+' nummers';$('listTitle').textContent=activeTab==='favorites'?'Favorieten':'Alle nummers';$('library').classList.toggle('hidden',activeTab==='playlists');$('playlistView').classList.toggle('hidden',activeTab!=='playlists');$('tracks').innerHTML=arr.length?arr.map(trackHTML).join(''):'<div class="empty">Nog geen muziek gevonden.<br>Voeg audiobestanden toe met de knop hierboven.</div>';renderPlaylists()}
+function trackHTML(t){return `<div class="track"><div class="cover">♫</div><div class="trackinfo"><div class="tracktitle">${esc(t.title)}</div><div class="tracksub">${esc(t.artist)} · ${esc(t.name)}</div></div><button class="iconbtn" data-play="${t.id}" title="Afspelen">▶</button><button class="iconbtn" data-fav="${t.id}" title="Favoriet">${favorites.has(t.id)?'♥':'♡'}</button><button class="iconbtn" data-add="${t.id}" title="Aan afspeellijst toevoegen">＋</button><button class="iconbtn" data-delete="${t.id}" title="Verwijderen">⋮</button></div>`}
+function renderPlaylists(){$('playlists').innerHTML=Object.keys(playlists).length?Object.keys(playlists).map(n=>`<div class="track"><div class="cover">♫</div><div class="trackinfo"><div class="tracktitle">${esc(n)}</div><div class="tracksub">${playlists[n].length} nummers</div></div><button class="secondary" data-openlist="${esc(n)}">Openen</button><button class="iconbtn" data-dellist="${esc(n)}">✕</button></div>`).join(''):'<div class="empty">Nog geen afspeellijsten gemaakt.</div>'}
+function renderPlaylistTracks(){if(!currentPlaylist||!playlists[currentPlaylist]){$('playlistTracks').innerHTML='';return}const arr=playlists[currentPlaylist].map(id=>tracks.find(t=>t.id===id)).filter(Boolean);$('playlistTracks').innerHTML=`<div class="sectionhead"><h2>${esc(currentPlaylist)}</h2><button class="secondary" id="playListAll">Alles afspelen</button></div>`+(arr.length?arr.map(trackHTML).join(''):'<div class="empty">Deze lijst is nog leeg. Gebruik ＋ bij een nummer om het toe te voegen.</div>')}
+function playTrack(id,fromQueue){const t=tracks.find(x=>x.id===id);if(!t)return;if(!fromQueue){queue=visibleTracks().map(x=>x.id);queueIndex=queue.indexOf(id);if(queueIndex<0){queue=[id];queueIndex=0}}currentId=id;if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(t.blob);audio.src=objectUrl;audio.play().catch(()=>{});$('nowTitle').textContent=t.title;$('nowSub').textContent=t.artist;$('play').textContent='Ⅱ';$('favNow').textContent=favorites.has(id)?'♥':'♡';}
+function next(){if(!queue.length)return;let idx;if(shuffle&&queue.length>1){do{idx=Math.floor(Math.random()*queue.length)}while(idx===queueIndex)}else idx=queueIndex+1;if(idx>=queue.length){if(repeatMode===2)idx=0;else return}queueIndex=idx;playTrack(queue[idx],true)}
+function previous(){if(audio.currentTime>3){audio.currentTime=0;return}if(!queue.length)return;queueIndex=Math.max(0,queueIndex-1);playTrack(queue[queueIndex],true)}
+$('fileInput').addEventListener('change',e=>importFiles([...e.target.files]).catch(err=>alert('Importeren lukte niet: '+err.message)).finally(()=>e.target.value=''));
+$('search').addEventListener('input',render);$('clearSearch').onclick=()=>{$('search').value='';render()};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{activeTab=b.dataset.tab;currentPlaylist=null;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));render()});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.play)playTrack(b.dataset.play);
+if(b.dataset.fav){const id=b.dataset.fav;favorites.has(id)?favorites.delete(id):favorites.add(id);await setMeta('favorites',[...favorites]);render();if(currentId===id)$('favNow').textContent=favorites.has(id)?'♥':'♡'}
+if(b.dataset.add){const names=Object.keys(playlists);if(!names.length){alert('Maak eerst een afspeellijst aan.');return}const choice=prompt('Aan welke afspeellijst toevoegen?\\n'+names.join('\\n'),names[0]);if(choice&&playlists[choice]){if(!playlists[choice].includes(b.dataset.add))playlists[choice].push(b.dataset.add);await setMeta('playlists',playlists);renderPlaylistTracks();renderPlaylists()}}
+if(b.dataset.delete){if(confirm('Dit nummer uit deze bibliotheek verwijderen?')){await deleteTrack(b.dataset.delete);if(currentId===b.dataset.delete){audio.pause();audio.removeAttribute('src');currentId=null;$('nowTitle').textContent='Nog niets afgespeeld'}await refresh()}}
+if(b.dataset.openlist){currentPlaylist=b.dataset.openlist;renderPlaylistTracks()}
+if(b.dataset.dellist){if(confirm('Afspeellijst verwijderen?')){delete playlists[b.dataset.dellist];await setMeta('playlists',playlists);if(currentPlaylist===b.dataset.dellist)currentPlaylist=null;renderPlaylists();renderPlaylistTracks()}}
+if(b.id==='playListAll'&&currentPlaylist){queue=playlists[currentPlaylist].filter(id=>tracks.some(t=>t.id===id));queueIndex=0;if(queue.length)playTrack(queue[0],true)}
+});
+$('createPlaylist').onclick=async()=>{const n=$('playlistName').value.trim();if(!n)return alert('Vul een naam in.');if(playlists[n])return alert('Die naam bestaat al.');playlists[n]=[];$('playlistName').value='';await setMeta('playlists',playlists);renderPlaylists()};
+$('play').onclick=()=>{if(!currentId){const a=visibleTracks();if(a.length)playTrack(a[0].id);return}if(audio.paused){audio.play();$('play').textContent='Ⅱ'}else{audio.pause();$('play').textContent='▶'}};
+$('next').onclick=next;$('prev').onclick=previous;audio.addEventListener('ended',()=>{if(repeatMode===1){audio.currentTime=0;audio.play()}else next()});audio.addEventListener('play',()=>$('play').textContent='Ⅱ');audio.addEventListener('pause',()=>$('play').textContent='▶');
+$('shuffle').onclick=()=>{shuffle=!shuffle;$('shuffle').style.color=shuffle?'#43d9a3':'white'};
+$('repeat').onclick=()=>{repeatMode=(repeatMode+1)%3;$('repeat').textContent=repeatMode===0?'🔁':repeatMode===1?'🔂':'🔁¹';$('repeat').style.color=repeatMode?'#43d9a3':'white'};
+$('favNow').onclick=async()=>{if(!currentId)return;favorites.has(currentId)?favorites.delete(currentId):favorites.add(currentId);await setMeta('favorites',[...favorites]);$('favNow').textContent=favorites.has(currentId)?'♥':'♡';render()};
+(async()=>{try{if(!('indexedDB'in window)||!('URL'in window)){throw new Error('Deze browser ondersteunt lokale opslag niet.')}db=await openDB();favorites=new Set((await getMeta('favorites'))||[]);playlists=(await getMeta('playlists'))||{};await refresh()}catch(err){$('tracks').innerHTML='<div class="empty">Lokale opslag kon niet worden gestart. Open dit HTML-bestand in Chrome of een andere moderne browser.</div>';console.error(err)}})();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Offline cache registration failed:', err)));
+}
+</script>
+</body></html>
